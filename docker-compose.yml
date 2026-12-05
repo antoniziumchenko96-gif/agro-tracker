@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: agro_demo_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agro}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-agro_demo}
+    volumes:
+      - agro_demo_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agro} -d ${POSTGRES_DB:-agro_demo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: agro_demo_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-agro}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-agro_demo}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      ADMIN_INVITE_CODE: ${ADMIN_INVITE_CODE:?set ADMIN_INVITE_CODE in .env}
+      RESET_ALL_ON_BOOT: "false"
+      DEMO_MODE: "true"
+      DEMO_EMAIL: ${DEMO_EMAIL:-demo@example.com}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo1234!}
+      DEMO_NAME: ${DEMO_NAME:-Portfolio Demo}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://demo.185-70-196-178.sslip.io}
+      LATITUDE: ${LATITUDE:-51.1079}
+      LONGITUDE: ${LONGITUDE:-17.0385}
+      EFENTO_API_URL: ""
+      EFENTO_API_TOKEN: ""
+      EFENTO_SYNC_INTERVAL_MIN: "15"
+      EFENTO_WEBHOOK_SECRET: ${EFENTO_WEBHOOK_SECRET:?set EFENTO_WEBHOOK_SECRET in .env}
+      SMTP_HOST: ""
+      SMTP_PORT: "587"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: ""
+      SMTP_SSL: "false"
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - ./frontend:/app/frontend:ro
+      - ./data/photos:/app/data/photos
+
+volumes:
+  agro_demo_pg_data:

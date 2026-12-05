@@ -1,0 +1,12 @@
+.env
+/data/
+/backups/
+**/__pycache__/
+*.pyc
+*.bak*
+*.before_*
+*.broken
+cloudflared.exe
+get-docker.sh
+backup.sql
+*.apk
